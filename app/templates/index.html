@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basket Completion - Interactive Demo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0c10;color:#e0e2e8;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:24px}
+h1{font-size:24px;font-weight:700;margin-bottom:4px}
+h2{font-size:16px;font-weight:600;color:#9ca3b0;margin-bottom:16px}
+h3{font-size:14px;font-weight:600;color:#6b7080;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+
+.header{border-bottom:1px solid #1e2028;padding-bottom:20px;margin-bottom:24px;display:flex;align-items:center;gap:14px}
+.header-icon{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#34d399,#06b6d4);display:flex;align-items:center;justify-content:center;font-size:20px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:768px){.grid{grid-template-columns:1fr}}
+
+.card{background:#0d0f12;border:1px solid #1e2028;border-radius:12px;padding:20px}
+
+.product-list{max-height:400px;overflow-y:auto}
+.product-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;cursor:pointer;transition:background .15s}
+.product-item:hover{background:#1a1c22}
+.product-item .name{font-size:13px;font-weight:500}
+.product-item .meta{font-size:11px;color:#6b7080}
+.product-item .price{font-size:13px;color:#34d399;font-weight:600;font-family:'Courier New',monospace}
+.product-item .add-btn{background:#1a1c22;border:1px solid #2a2d38;color:#9ca3b0;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer}
+.product-item .add-btn:hover{background:#2a2d38;color:#fff}
+
+.cart-section{min-height:200px}
+.cart-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#1a1c22;border-radius:8px;margin-bottom:6px}
+.cart-item .remove{background:none;border:none;color:#f87171;cursor:pointer;font-size:16px}
+.cart-empty{color:#555;font-size:13px;padding:20px;text-align:center}
+.cart-total{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid #1e2028;margin-top:12px;font-weight:600}
+
+.recommend-btn{width:100%;background:linear-gradient(135deg,#34d399,#06b6d4);color:#0a0c10;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;margin-top:12px}
+.recommend-btn:hover{filter:brightness(1.1)}
+.recommend-btn:disabled{opacity:.4;cursor:not-allowed}
+
+.results{margin-top:24px}
+.step-card{background:#0d0f12;border:1px solid #1e2028;border-radius:10px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+.step-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.step-card.s1::before{background:#60a5fa}.step-card.s2::before{background:#34d399}
+.step-card.s3::before{background:#a78bfa}.step-card.s4::before{background:#f59e0b}
+.step-card.s5::before{background:#06b6d4}.step-card.s6::before{background:#ec4899}
+.step-name{font-size:13px;font-weight:700;margin-bottom:4px}
+.step-desc{font-size:12px;color:#9ca3b0;margin-bottom:8px}
+.step-detail{background:#08090b;border-radius:6px;padding:10px 14px;font-family:'Courier New',monospace;font-size:11px;color:#b0b8c8;max-height:160px;overflow-y:auto;word-break:break-all}
+
+.rec-item{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #14161a}
+.rec-rank{font-family:'Courier New',monospace;font-size:12px;color:#555;min-width:24px}
+.rec-info{flex:1}
+.rec-name{font-size:14px;font-weight:600}
+.rec-meta{font-size:11px;color:#6b7080}
+.rec-score{font-family:'Courier New',monospace;font-size:14px;font-weight:700}
+.rec-score.high{color:#34d399}.rec-score.mid{color:#f5a623}.rec-score.low{color:#6b7080}
+
+.search-box{width:100%;background:#08090b;border:1px solid #2a2d38;border-radius:8px;padding:10px 14px;color:#e0e2e8;font-size:13px;margin-bottom:12px}
+.search-box:focus{outline:none;border-color:#34d399}
+.search-box::placeholder{color:#444}
+
+.cat-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.cat-btn{background:#1a1c22;border:1px solid #2a2d38;color:#9ca3b0;border-radius:16px;padding:4px 12px;font-size:11px;cursor:pointer}
+.cat-btn.active{background:#06b6d420;color:#06b6d4;border-color:#06b6d440}
+
+.loading{text-align:center;padding:40px;color:#555}
+.spinner{display:inline-block;width:20px;height:20px;border:2px solid #333;border-top-color:#34d399;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#2a2d38;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-icon">&#9889;</div>
+    <div>
+      <h1>Basket Completion Demo</h1>
+      <h2>Two-Tower + Product2Vec + Attention + FAISS</h2>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- Left: Product catalog -->
+    <div class="card">
+      <h3>Product Catalog</h3>
+      <input class="search-box" type="text" placeholder="Search products..." id="searchBox" oninput="filterProducts()">
+      <div class="cat-filter" id="catFilter"></div>
+      <div class="product-list" id="productList"></div>
+    </div>
+
+    <!-- Right: Cart + Actions -->
+    <div class="card">
+      <h3>Shopping Cart</h3>
+      <div class="cart-section" id="cartSection">
+        <div class="cart-empty">Click products to add them to your cart</div>
+      </div>
+      <div class="cart-total" id="cartTotal" style="display:none">
+        <span>Total</span><span id="totalValue">0 THB</span>
+      </div>
+      <button class="recommend-btn" id="recBtn" onclick="getRecommendations()" disabled>
+        Get Recommendations
+      </button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results"></div>
+</div>
+
+<script>
+let products = [];
+let cart = [];
+let activeCategory = null;
+
+async function init() {
+  const res = await fetch('/api/products');
+  products = await res.json();
+  const cats = [...new Set(products.map(p => p.category))];
+  const cf = document.getElementById('catFilter');
+  cf.innerHTML = '<span class="cat-btn active" onclick="filterCat(null, this)">All</span>' +
+    cats.map(c => `<span class="cat-btn" onclick="filterCat('${c}', this)">${c}</span>`).join('');
+  renderProducts();
+}
+
+function filterCat(cat, el) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  filterProducts();
+}
+
+function filterProducts() {
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  renderProducts(products.filter(p =>
+    (!activeCategory || p.category === activeCategory) &&
+    (!q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
+  ));
+}
+
+function renderProducts(list) {
+  list = list || products;
+  document.getElementById('productList').innerHTML = list.map(p =>
+    `<div class="product-item" onclick="addToCart('${p.name.replace(/'/g,"\\'")}')">
+      <div><div class="name">${p.name}</div><div class="meta">${p.category}</div></div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="price">${p.price} THB</span>
+        <button class="add-btn">+ Add</button>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function addToCart(name) {
+  if (!cart.includes(name)) {
+    cart.push(name);
+    renderCart();
+  }
+}
+
+function removeFromCart(name) {
+  cart = cart.filter(p => p !== name);
+  renderCart();
+}
+
+function renderCart() {
+  const section = document.getElementById('cartSection');
+  const totalDiv = document.getElementById('cartTotal');
+  const btn = document.getElementById('recBtn');
+
+  if (cart.length === 0) {
+    section.innerHTML = '<div class="cart-empty">Click products to add them to your cart</div>';
+    totalDiv.style.display = 'none';
+    btn.disabled = true;
+    return;
+  }
+
+  let total = 0;
+  section.innerHTML = cart.map(name => {
+    const p = products.find(x => x.name === name);
+    const price = p ? p.price : 0;
+    total += price;
+    return `<div class="cart-item">
+      <div><div style="font-size:13px;font-weight:500">${name}</div>
+      <div style="font-size:11px;color:#6b7080">${p ? p.category : ''} - ${price} THB</div></div>
+      <button class="remove" onclick="removeFromCart('${name.replace(/'/g,"\\'")}')">&times;</button>
+    </div>`;
+  }).join('');
+
+  totalDiv.style.display = 'flex';
+  document.getElementById('totalValue').textContent = total + ' THB';
+  btn.disabled = false;
+}
+
+async function getRecommendations() {
+  const btn = document.getElementById('recBtn');
+  const results = document.getElementById('results');
+  btn.disabled = true;
+  btn.textContent = 'Processing...';
+  results.innerHTML = '<div class="loading"><div class="spinner"></div><p style="margin-top:12px">Running pipeline...</p></div>';
+
+  try {
+    const res = await fetch('/api/recommend', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({cart: cart}),
+    });
+    const data = await res.json();
+
+    let html = '<h3 style="margin-top:24px;margin-bottom:16px">Pipeline Steps</h3>';
+
+    const stepClasses = ['s1','s2','s3','s4','s5','s6'];
+    data.steps.forEach((step, i) => {
+      html += `<div class="step-card ${stepClasses[i] || 's1'}">
+        <div class="step-name">Step ${i+1}: ${step.name}</div>
+        <div class="step-desc">${step.description}</div>
+        <div class="step-detail">${JSON.stringify(step.detail, null, 2)}</div>
+      </div>`;
+    });
+
+    html += '<h3 style="margin-top:24px;margin-bottom:16px">Recommendations</h3>';
+    html += '<div class="card">';
+    data.recommendations.forEach((r, i) => {
+      const cls = r.score > 0.5 ? 'high' : r.score > 0.3 ? 'mid' : 'low';
+      html += `<div class="rec-item">
+        <span class="rec-rank">#${i+1}</span>
+        <div class="rec-info">
+          <div class="rec-name">${r.product}</div>
+          <div class="rec-meta">${r.category} &middot; ${r.price_thb} THB</div>
+        </div>
+        <span class="rec-score ${cls}">${(r.score * 100).toFixed(1)}%</span>
+      </div>`;
+    });
+    html += '</div>';
+
+    results.innerHTML = html;
+  } catch (err) {
+    results.innerHTML = `<div class="card" style="color:#f87171">Error: ${err.message}</div>`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Get Recommendations';
+}
+
+init();
+</script>
+</body>
+</html>
