@@ -20,7 +20,7 @@ from model import BasketCompletionModel
 
 app = Flask(__name__)
 print("Loading model artifacts...")
-
+#pufh
 with open(os.path.join(MODEL_DIR, "lookups.pkl"), "rb") as f:
     L = pickle.load(f)
 all_products = L["all_products"]
