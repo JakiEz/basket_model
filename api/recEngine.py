@@ -12,6 +12,7 @@ import torch.nn.functional as F
 import faiss
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from supabase import create_client, Client
 from dotenv import load_dotenv
@@ -79,6 +80,14 @@ except Exception as e:
 
 # ── FastAPI app ──
 app = FastAPI(title="POS AI Recommendation Engine")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def assign_tier(source_items, rec_product):
